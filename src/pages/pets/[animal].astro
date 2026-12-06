@@ -1,8 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { petFill } from '../../data/pets-fill';
+import { petNew } from '../../data/pets-new';
 
 export function getStaticPaths() {
+  const newSlugs = Object.keys(petNew).map((animal) => ({ params: { animal } }));
   return [
+    ...newSlugs,
     { params: { animal: 'axolotl' } },
     { params: { animal: 'ferret' } },
     { params: { animal: 'fennec-fox' } },
@@ -423,15 +427,6 @@ const petData: Record<string, any> = {
       advice: 'Sugar gliders are NOT beginner pets despite their small size. They require specialized diets, expensive veterinary care, constant companionship (yours or another glider), and a lifestyle that accommodates their nocturnal nature. Only consider if you can commit to their complex needs for 15+ years.',
     },
   },
-  'sugar-glider': {
-    name: 'Sugar Glider',
-    emoji: '🐿️',
-    scientificName: 'Petaurus breviceps',
-    lifespan: '10-15 years',
-    size: '5-6 inches',
-    difficulty: 'Advanced',
-    description: 'Sugar gliders are small, nocturnal marsupials that can glide through the air and form strong bonds with their owners.',
-  },
   'hedgehog': {
     name: 'Hedgehog',
     emoji: '🦔',
@@ -506,7 +501,26 @@ const petData: Record<string, any> = {
   },
 };
 
-const pet = petData[animal] || petData['axolotl'];
+const allPets: Record<string, any> = { ...petData, ...petFill, ...petNew };
+const pet = allPets[animal] || allPets['axolotl'];
+
+// Internal linking: related species with the same care level, then others
+const level = (pet.difficulty || '').split(' ')[0];
+const related = Object.entries(allPets)
+  .filter(([slug]) => slug !== animal)
+  .sort(([, a], [, b]) => Number((b.difficulty || '').startsWith(level)) - Number((a.difficulty || '').startsWith(level)))
+  .slice(0, 6)
+  .map(([slug, p]) => ({ slug, name: p.name, emoji: p.emoji, difficulty: p.difficulty }));
+
+const setupBySpecies: Record<string, string> = {
+  'bearded-dragon': 'bearded-dragon-habitat', 'ball-python': 'ball-python-setup', 'axolotl': 'axolotl-aquarium',
+  'ferret': 'ferret-cage', 'sugar-glider': 'sugar-glider-habitat', 'hedgehog': 'hedgehog-enclosure',
+  'parrot': 'parrot-cage', 'gecko': 'leopard-gecko-terrarium', 'chinchilla': 'chinchilla-cage',
+  'corn-snake': 'corn-snake-enclosure', 'tarantula': 'tarantula-enclosure', 'iguana': 'iguana-enclosure',
+  'crested-gecko': 'crested-gecko-terrarium', 'russian-tortoise': 'russian-tortoise-enclosure',
+  'veiled-chameleon': 'chameleon-cage', 'red-eared-slider': 'turtle-tank', 'cockatiel': 'parrot-cage', 'budgerigar': 'parrot-cage',
+};
+const setupSlug = setupBySpecies[animal];
 
 // Generate SEO-friendly keywords
 const keywords = `${pet.name}, ${pet.scientificName}, exotic pet care, ${pet.name} habitat, ${pet.name} diet, ${pet.name} legal, exotic ${pet.difficulty.toLowerCase()} pet`;
@@ -530,7 +544,7 @@ const petSchema = {
     }
   },
   "datePublished": "2026-01-18",
-  "dateModified": "2026-01-18"
+  "dateModified": petNew[animal] || petFill[animal] ? "2026-12-06" : "2026-01-18"
 };
 ---
 
@@ -680,12 +694,34 @@ const petSchema = {
         </section>
       )}
 
+      {/* Related species */}
+      <section class="bg-white rounded-2xl p-6 shadow-lg">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">🔎 Similar Exotic Pets</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {related.map((r) => (
+            <a href={`/pets/${r.slug}/`} class="block rounded-xl border border-gray-200 p-3 hover:bg-gray-50">
+              <span class="text-2xl mr-2">{r.emoji}</span>
+              <span class="font-semibold text-gray-800">{r.name}</span>
+              <span class="block text-xs text-gray-500 mt-1">{r.difficulty}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
       {/* Additional Resources */}
       <section class="bg-white rounded-2xl p-6 shadow-lg">
         <h2 class="text-2xl font-bold text-gray-800 mb-4">📚 Additional Resources</h2>
         <div class="space-y-3">
+          {setupSlug && (
+            <a href={`/setups/${setupSlug}/`} class="block text-gray-700 hover:text-gray-900">
+              <span class="font-semibold">→</span> Step-by-step {pet.name} enclosure setup guide
+            </a>
+          )}
           <a href="/setups/" class="block text-gray-700 hover:text-gray-900">
             <span class="font-semibold">→</span> Browse habitat setup guides
+          </a>
+          <a href="/guides/" class="block text-gray-700 hover:text-gray-900">
+            <span class="font-semibold">→</span> Exotic pet buying, cost and legality guides
           </a>
           <a href="/breeders/" class="block text-gray-700 hover:text-gray-900">
             <span class="font-semibold">→</span> Find reputable breeders

@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { setupsFill, setupsNew } from '../../data/setups-extra';
 
 export function getStaticPaths() {
   return [
+    ...Object.keys(setupsNew).map((setup) => ({ params: { setup } })),
     { params: { setup: 'bearded-dragon-habitat' } },
     { params: { setup: 'ball-python-setup' } },
     { params: { setup: 'axolotl-aquarium' } },
@@ -615,7 +617,8 @@ const setupData: Record<string, SetupGuide> = {
   },
 };
 
-const setupInfo = setupData[setup] || setupData['bearded-dragon-habitat'];
+const allSetups: Record<string, SetupGuide> = { ...setupData, ...setupsFill, ...setupsNew };
+const setupInfo = allSetups[setup] || allSetups['bearded-dragon-habitat'];
 
 const keywords = `${setupInfo.name}, exotic pet setup, ${setupInfo.name} guide, habitat setup, terrarium, enclosure, ${setupInfo.type.toLowerCase()}`;
 ---

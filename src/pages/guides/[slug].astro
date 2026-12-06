@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { guides } from '../../data/guides';
+import { petFill } from '../../data/pets-fill';
+import { petNew } from '../../data/pets-new';
+
+export function getStaticPaths() {
+  return guides.map((guide) => ({ params: { slug: guide.slug } }));
+}
+
+const { slug } = Astro.params;
+const guide = guides.find((g) => g.slug === slug)!;
+
+// Display names for related pets (base pets not in the data files fall back to a title-cased slug)
+const names: Record<string, any> = { ...petFill, ...petNew };
+const baseNames: Record<string, string> = {
+  axolotl: 'Axolotl', ferret: 'Ferret', 'fennec-fox': 'Fennec Fox', 'bearded-dragon': 'Bearded Dragon', 'sugar-glider': 'Sugar Glider',
+};
+const petLabel = (s: string) => names[s]?.name || baseNames[s] || s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+const otherGuides = guides.filter((g) => g.slug !== slug).slice(0, 4);
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.title,
+  description: guide.description,
+  author: { '@type': 'Organization', name: 'Exotic Pet Atlas' },
+  publisher: { '@type': 'Organization', name: 'Exotic Pet Atlas' },
+  datePublished: '2026-12-06',
+  dateModified: '2026-12-06',
+};
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+
+<BaseLayout title={guide.title} description={guide.description} keywords={guide.keywords} ogType="article">
+  <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+
+  <div class="max-w-4xl mx-auto">
+    <nav aria-label="Breadcrumb" class="mb-6">
+      <ol class="flex items-center space-x-2 text-sm text-gray-600">
+        <li><a href="/" class="hover:text-gray-900">Home</a></li>
+        <li><span class="mx-2">/</span></li>
+        <li><a href="/guides/" class="hover:text-gray-900">Guides</a></li>
+        <li><span class="mx-2">/</span></li>
+        <li class="text-gray-800 font-medium">{guide.title}</li>
+      </ol>
+    </nav>
+
+    <article class="bg-white rounded-3xl shadow-xl p-8 mb-8">
+      <div class="text-6xl mb-4">{guide.emoji}</div>
+      <h1 class="text-4xl font-bold text-gray-800 mb-4">{guide.title}</h1>
+      <p class="text-lg text-gray-700 leading-relaxed mb-8">{guide.intro}</p>
+
+      {guide.sections.map((section) => (
+        <section class="mb-8">
+          <h2 class="text-2xl font-bold text-gray-800 mb-3">{section.heading}</h2>
+          {section.paragraphs?.map((p) => <p class="text-gray-700 leading-relaxed mb-3">{p}</p>)}
+          {section.list && (
+            <ul class="list-disc list-inside text-gray-700 space-y-1">
+              {section.list.map((item) => <li>{item}</li>)}
+            </ul>
+          )}
+          {section.table && (
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm border border-gray-200 rounded-xl">
+                <thead class="bg-pastel-green">
+                  <tr>{section.table.head.map((h) => <th class="p-3 font-bold text-gray-800">{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {section.table.rows.map((row) => (
+                    <tr class="border-t border-gray-200">{row.map((cell) => <td class="p-3 text-gray-700">{cell}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ))}
+
+      <section class="mb-4">
+        <h2 class="text-2xl font-bold text-gray-800 mb-3">Frequently Asked Questions</h2>
+        {guide.faq.map((f) => (
+          <div class="mb-4">
+            <h3 class="font-bold text-gray-800">{f.q}</h3>
+            <p class="text-gray-700">{f.a}</p>
+          </div>
+        ))}
+      </section>
+    </article>
+
+    <section class="bg-pastel-blue rounded-2xl p-6 mb-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">Species Mentioned in This Guide</h2>
+      <div class="flex flex-wrap gap-3">
+        {guide.relatedPets.map((s) => (
+          <a href={`/pets/${s}/`} class="bg-white rounded-full px-4 py-2 font-semibold text-gray-800 hover:shadow">{petLabel(s)}</a>
+        ))}
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl p-6 shadow-lg mb-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">More Guides</h2>
+      <ul class="space-y-2">
+        {otherGuides.map((g) => (
+          <li><a href={`/guides/${g.slug}/`} class="text-blue-600 hover:underline">{g.emoji} {g.title}</a></li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-6 rounded-lg">
+      <p class="text-sm text-gray-700 mb-2">
+        <strong>⚠️ Important:</strong> This guide is for educational purposes and is not legal or veterinary advice. Laws change - confirm with your state agency and a licensed exotic veterinarian.
+      </p>
+      <p class="text-xs text-gray-600">Last updated: December 2026 | <a href="/disclaimer/" class="hover:underline">Read full disclaimer</a></p>
+    </div>
+  </div>
+</BaseLayout>
